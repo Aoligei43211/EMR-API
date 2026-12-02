@@ -1,0 +1,23 @@
+{
+  "center_base_url": "http://<内网客户中心地址>:<端口>",
+  "query_blws_path": "/customer/center/queryBlws",
+  "get_blws_content_path": "/customer/center/getBlwsContent",
+  "from_center": "true",
+  "cus_info_base_url": "http://<登记号服务地址>:<端口>",
+  "cus_info_path": "/data-service/api/internal/base/cus-info/id",
+  "request_timeout_sec": 30,
+  "retry_times": 2,
+  "request_interval_sec": 0.4,
+  "log_level": "INFO",
+  "emr_api_base": "http://127.0.0.1:8000",
+
+  "wxwork_corpid": "<企业 ID，ww 开头>",
+  "wxwork_agentid": "<自建应用 AgentId>",
+  "wxwork_corpsecret": "<自建应用 Secret，不入仓>",
+  "wxwork_admin_user_ids": ["<文档管理员的企微 userid，create_doc 必传>"],
+  "wxwork_doc_name": "电子病历-诊断回传",
+
+  "biz_docid": "<跑 Scripts/tools/init_business_sheet.py 后自动回写>",
+  "biz_sheet_id": "<同上>",
+  "biz_url": "<同上>"
+}

@@ -1,0 +1,6 @@
+# 生产部署依赖（Ubuntu 22.04 / Python 3.10，只装跑服务必需的三项）
+# 测试依赖（httpx / pytest）和已弃用的 wecom-aibot-sdk 不打进服务器
+
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+requests>=2.31,<3.0

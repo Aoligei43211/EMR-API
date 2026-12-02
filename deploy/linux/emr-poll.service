@@ -1,0 +1,21 @@
+[Unit]
+Description=EMR Smartsheet Poller (wxwork OpenAPI)
+Documentation=file:///opt/emr-api/deploy/linux/README.md
+After=network-online.target emr-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=emr
+Group=emr
+WorkingDirectory=/opt/emr-api
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Asia/Shanghai
+ExecStart=/opt/emr-api/.venv/bin/python Scripts/tools/poll_and_fill.py --interval 60
+Restart=always
+RestartSec=10
+StandardOutput=append:/opt/emr-api/logs/poll/stdout.log
+StandardError=append:/opt/emr-api/logs/poll/stderr.log
+
+[Install]
+WantedBy=multi-user.target

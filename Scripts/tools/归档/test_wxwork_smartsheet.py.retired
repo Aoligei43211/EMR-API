@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+"""智能表格 OpenAPI 封装测试：注入假 HTTP，不调用真实企微接口。"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from Scripts.tools.wxwork_smartsheet import (
+    SmartSheetAuthError,
+    SmartSheetClient,
+    SmartSheetPermissionError,
+    SmartSheetError,
+    to_openapi_datetime,
+)
+
+
+class TestDatetime:
+    @pytest.mark.parametrize("raw,expected", [
+        ("2026-04-19", "2026-04-19 00:00:00"),
+        ("2026-04-19 10:30", "2026-04-19 10:30:00"),
+        ("2026-04-19 10:30:00", "2026-04-19 10:30:00"),
+        ("", None),
+        (None, None),
+        ("乱写", None),
+    ])
+    def test_convert(self, raw, expected):
+        assert to_openapi_datetime(raw) == expected
+
+
+class FakeHttp:
+    """按顺序返回响应；记录每次调用的 path 与 payload。"""
+
+    def __init__(self, responses):
+        self._responses = list(responses)
+        self.calls: list[tuple[str, dict]] = []
+
+    def __call__(self, path, payload):
+        self.calls.append((path, payload))
+        return self._responses.pop(0)
+
+
+def _client(http):
+    return SmartSheetClient(corpid="corp", corpsecret="secret", http_post=http)
+
+
+class TestToken:
+    def test_cached(self):
+        http = FakeHttp([{"errcode": 0, "access_token": "t1"}])
+        client = _client(http)
+
+        assert client.get_token() == "t1"
+        assert client.get_token() == "t1"
+        assert len(http.calls) == 1  # 第二次走缓存
+
+    def test_bad_secret(self):
+        http = FakeHttp([{"errcode": 40001, "errmsg": "invalid credential"}])
+        with pytest.raises(SmartSheetAuthError):
+            _client(http).get_token()
+
+    def test_missing_token_field(self):
+        http = FakeHttp([{"errcode": 0}])
+        with pytest.raises(SmartSheetAuthError):
+            _client(http).get_token()
+
+
+class TestErrorMapping:
+    @pytest.mark.parametrize("errcode,exc", [
+        (48002, SmartSheetPermissionError),   # 无文档授权
+        (60020, SmartSheetPermissionError),   # IP 不在可信列表
+    ])
+    def test_permission_errors(self, errcode, exc):
+        http = FakeHttp([
+            {"errcode": 0, "access_token": "t1"},
+            {"errcode": errcode, "errmsg": "no permission"},
+        ])
+        with pytest.raises(exc):
+            _client(http).get_records("doc1", "sheet1")
+
+    def test_other_error(self):
+        http = FakeHttp([
+            {"errcode": 0, "access_token": "t1"},
+            {"errcode": 40003, "errmsg": "invalid docid"},
+        ])
+        with pytest.raises(SmartSheetError) as info:
+            _client(http).get_records("doc1", "sheet1")
+        assert info.value.errcode == 40003
+
+    def test_expired_token_retries_once(self):
+        http = FakeHttp([
+            {"errcode": 0, "access_token": "t1"},
+            {"errcode": 42001, "errmsg": "expired"},
+            {"errcode": 0, "access_token": "t2"},
+            {"errcode": 0, "record_list": []},
+        ])
+        assert _client(http).get_records("doc1", "sheet1")["errcode"] == 0
+        # 第 2 次 get_records 用的是新 token
+        assert "access_token=t2" in http.calls[3][0]
+
+
+class TestCalls:
+    def test_update_records_payload(self):
+        http = FakeHttp([
+            {"errcode": 0, "access_token": "t1"},
+            {"errcode": 0},
+        ])
+        _client(http).update_records(
+            "doc1", "sheet1",
+            [{"record_id": "r1", "values": {"fwLX3k": "肥胖症\n高脂血症"}}],
+        )
+        path, payload = http.calls[1]
+        assert "/update_records" in path
+        assert payload["docid"] == "doc1" and payload["sheet_id"] == "sheet1"
+        assert payload["records"][0]["record_id"] == "r1"

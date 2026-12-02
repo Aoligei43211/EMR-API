@@ -1,0 +1,22 @@
+[Unit]
+Description=EMR Aggregate API (FastAPI)
+Documentation=file:///opt/emr-api/deploy/linux/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=emr
+Group=emr
+WorkingDirectory=/opt/emr-api
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Asia/Shanghai
+ExecStart=/opt/emr-api/.venv/bin/uvicorn Scripts.api.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+# 进程自身的文件日志在 logs/api/，这里只兜住崩溃时的 stdout/stderr
+StandardOutput=append:/opt/emr-api/logs/api/stdout.log
+StandardError=append:/opt/emr-api/logs/api/stderr.log
+
+[Install]
+WantedBy=multi-user.target
