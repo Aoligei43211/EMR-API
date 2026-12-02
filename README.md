@@ -1,6 +1,6 @@
 # 电子病历聚合 API
 
-> 从医院 HIS 系统自动提取病历并回填到企业微信智能表格，让业务人员告别手工复制粘贴。
+> 从医院 HIS 系统自动提取病历并回填到企业微信智能表格，让业务人员告别OCR识别+手工复制粘贴。
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-green.svg)](https://fastapi.tiangolo.com/)
